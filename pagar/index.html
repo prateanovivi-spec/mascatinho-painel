@@ -154,7 +154,18 @@
           var d = soDig(num.value), ok = fora.checked ? d.length >= 8 && d.length <= 15 : d.length === 11 && d[2] === "9";
           pr.querySelector(".promo-erro").hidden = ok;
           if (!ok || !destino) return;
-          var tel = fora.checked ? d : "55" + d, ir = function () { location.href = destino; };
+          // 26/11 (pedido dela): no Pix do 1º mês, depois do celular, mostra o copia e cola (não abre o Mercado Pago)
+          var tel = fora.checked ? d : "55" + d, ir = function () {
+            if (destino !== MP + ids[0] || !cods[0]) { location.href = destino; return; }
+            var cx = pr.querySelector(".promo-tel"); cx.innerHTML = pixHtml(cods[0], ids[0]);
+            cx.querySelector("[data-codigo]").addEventListener("click", function () { copiar(cods[0], this); });
+            var bq = cx.querySelector("[data-qr]");
+            bq.addEventListener("click", function () {
+              var q = bq.nextElementSibling;
+              if (!q.hasChildNodes() && window.QRCode) new QRCode(q, { text: cods[0], width: 190, height: 190, correctLevel: QRCode.CorrectLevel.M });
+              q.hidden = !q.hidden; bq.textContent = q.hidden ? "ver QR code" : "esconder QR code";
+            });
+          };
           if (!h.l || !SB_URL) return ir();                    // sem código/banco: segue (o robô confere na entrada)
           var feito = false, seg = setTimeout(function () { if (!feito) { feito = true; ir(); } }, 6000);
           fetch(SB_URL + "/rest/v1/telefones_promocional", { method: "POST",
