@@ -255,6 +255,7 @@ tr.fin-nao td { opacity:.5 }
     <a href="#planos" data-v="planos"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg><span>Planos</span></a>
     <a href="#grupo" data-v="grupo"><svg viewBox="0 0 24 24"><path d="M21 4L3 11l6 2.2L18 7l-7 7.4V20l3.4-3.6L18 19z"/></svg><span>Grupo</span></a>
     <a href="#cobranca" data-v="cobranca"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span>Cobrança</span></a>
+    <a href="#pendencias" data-v="pendencias"><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6M12 16.8v.3"/></svg><span>Pendências</span></a>
     <a href="#relatorios" data-v="relatorios"><svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg><span>Relatórios</span></a>
     <a href="#financas" data-v="financas"><svg viewBox="0 0 24 24"><path d="M4 7.5h14.5a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5.5a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2H16"/><path d="M16 13.8h.01"/><path d="M20.5 11h-4a2.8 2.8 0 0 0 0 5.6h4"/></svg><span>Finanças</span></a>
   </nav>
@@ -513,6 +514,17 @@ tr.fin-nao td { opacity:.5 }
   </section>
 
   <!-- FINANÇAS (escopo aprovado por ela em 04/11/2026) -->
+  <!-- PENDÊNCIAS (08/12/2026, E1 da especificação v3: só leitura) -->
+  <section class="view" data-view="pendencias" hidden>
+    <div class="cartao">
+      <h2><svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.4v.6M12 16.8v.3"/></svg>Pendências do robô <span class="sub" id="pen-resumo"></span></h2>
+      <p class="explica">Quando o robô não consegue decidir sozinho, ele abre uma <b>pendência</b> com um código (PEN-…).
+        Cada pendência passa por <b>Aberta → Em análise → Resolvida</b> (ou <b>Cancelada</b>) e só pode ser encerrada uma vez.
+        Por enquanto esta aba só mostra; os avisos e a conferência continuam como sempre.</p>
+      <div class="rolar" id="pen-tabela"><p class="vazio">Carregando…</p></div>
+    </div>
+  </section>
+
   <section class="view" data-view="financas" hidden>
     <div class="aviso" id="fin-aviso" hidden></div>
     <div class="fin-topo">
@@ -617,7 +629,7 @@ tr.fin-nao td { opacity:.5 }
     "atrasado": ["Atrasado", "s-atraso"], "saiu do grupo": ["Saiu do grupo", "s-saiu"], "precisa conferir": ["Conferir", "s-conf"]
   };
   var AV = ["k-mint", "k-lav", "k-butter", "k-blush"];
-  var TITULOS = { painel: "Painel", clientes: "Clientes", antigos: "Clientes antigas", pagamentos: "Pagamentos", planos: "Planos", cobranca: "Cobrança", novo: "Novo cliente", grupo: "Grupo do Telegram", relatorios: "Relatórios", financas: "Finanças", atendimento: "Atendimento" };
+  var TITULOS = { pendencias: "Pendências", painel: "Painel", clientes: "Clientes", antigos: "Clientes antigas", pagamentos: "Pagamentos", planos: "Planos", cobranca: "Cobrança", novo: "Novo cliente", grupo: "Grupo do Telegram", relatorios: "Relatórios", financas: "Finanças", atendimento: "Atendimento" };
   var state = { base: null, pags: [], novos: [], avisosM: [], remocoes: [], podeEscrever: false, filtroClientes: "todos", filtroPainel: "atencao", busca: "", db: null, nome: "",
     fin: { ok: null, linhas: [], clube: null, mes: "", filtro: "tudo", previa: null }, donos: {} };
 
@@ -796,6 +808,20 @@ tr.fin-nao td { opacity:.5 }
     else { el("k-receita").textContent = "…"; el("k-receita-sub").textContent = ""; }
   }
 
+  // 08/12/2026 (E1): pendências do robô, só leitura
+  function renderPendencias(b) {
+    var ps = b.pendencias || [], nomes = { aberta: "Aberta", em_analise: "Em análise", resolvida: "Resolvida", cancelada: "Cancelada" };
+    var abertas = ps.filter(function (p) { return p.estado === "aberta" || p.estado === "em_analise"; }).length;
+    el("pen-resumo").textContent = abertas + " aberta(s)";
+    el("pen-tabela").innerHTML = ps.length ? "<table><tbody>" + ps.map(function (p) {
+      var fim = p.encerrada_em ? "<div class='sub'>" + esc(nomes[p.estado] || p.estado) + " por " + esc(p.encerrada_por || "?") + " (" + esc(p.origem_encerramento || "?") + ") em " + esc(p.encerrada_em) + (p.resultado ? " · " + esc(p.resultado) : "") + "</div>" : "";
+      return "<tr><td><div class='nome'>" + esc(p.id) + " · " + esc(p.descricao || p.tipo) + "</div><div class='sub'>" + esc(p.resumo) + "</div>" +
+        "<div class='sub'>Aberta em " + esc(p.aberta_em) + " por " + esc(p.aberta_por || "robô") + (p.cliente_nome ? " · cliente: " + esc(p.cliente_nome) : "") + "</div>" +
+        (p.resposta ? "<div class='sub'>Resposta de " + esc(p.respondida_por || "?") + ": “" + esc(p.resposta) + "”</div>" : "") + fim +
+        "</td><td style='text-align:right'><span class='sub'>" + esc(nomes[p.estado] || p.estado) + "</span></td></tr>";
+    }).join("") + "</tbody></table>" : '<p class="vazio">Nenhuma pendência. O robô está resolvendo tudo sozinho.</p>';
+  }
+
   function render() {
     var b = state.base, lista = clientes();
     el("fresco").textContent = b ? "Dados de " + b.gerado_em : "Sem dados ainda";
@@ -861,6 +887,7 @@ tr.fin-nao td { opacity:.5 }
         (state.podeEscrever ? '<button class="btn btn-ghost" type="button" data-conferir="' + i + '">Conferir</button>' : "") + "</td></tr>";
     }).join("") + "</tbody></table>" : '<p class="vazio">Nenhum comprovante esperando você.</p>';
     state.acLista = ac;
+    renderPendencias(b);
     var lanc = lista.filter(function (c) { return c.lancar; });
     el("lista-lancar").innerHTML = lanc.length ? "<table><tbody>" + lanc.map(function (c) {
       var antes = c.confirmado && !c.online ? "antes: " + c.confirmado.antes : "registrado aqui";
