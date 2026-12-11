@@ -815,7 +815,10 @@ tr.fin-nao td { opacity:.5 }
     el("pen-resumo").textContent = abertas + " aberta(s)";
     el("pen-tabela").innerHTML = ps.length ? "<table><tbody>" + ps.map(function (p) {
       var fim = p.encerrada_em ? "<div class='sub'>" + esc(nomes[p.estado] || p.estado) + " por " + esc(p.encerrada_por || "?") + " (" + esc(p.origem_encerramento || "?") + ") em " + esc(p.encerrada_em) + (p.resultado ? " · " + esc(p.resultado) : "") + "</div>" : "";
-      return "<tr><td><div class='nome'>" + esc(p.id) + " · " + esc(p.descricao || p.tipo) + "</div><div class='sub'>" + esc(p.resumo) + "</div>" +
+      // 10/12/2026 (Modo Observação da E3): pendência em revisão fica destacada
+      var rev = p.revisao ? "<div style='margin:.2rem 0'><span style='background:#c62828;color:#fff;border-radius:4px;padding:1px 6px;font-size:.75rem;font-weight:700'>REVISÃO NECESSÁRIA</span>" +
+        (p.revisao_motivo ? " <span class='sub'>" + esc(p.revisao_motivo) + "</span>" : "") + "</div>" : "";
+      return "<tr" + (p.revisao ? " style='background:#fde8e8'" : "") + "><td>" + rev + "<div class='nome'>" + esc(p.id) + " · " + esc(p.descricao || p.tipo) + "</div><div class='sub'>" + esc(p.resumo) + "</div>" +
         "<div class='sub'>Aberta em " + esc(p.aberta_em) + " por " + esc(p.aberta_por || "robô") + (p.cliente_nome ? " · cliente: " + esc(p.cliente_nome) : "") + "</div>" +
         (p.resposta ? "<div class='sub'>Resposta de " + esc(p.respondida_por || "?") + ": “" + esc(p.resposta) + "”</div>" : "") + fim +
         "</td><td style='text-align:right'><span class='sub'>" + esc(nomes[p.estado] || p.estado) + "</span></td></tr>";
